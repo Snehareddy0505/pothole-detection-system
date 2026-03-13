@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pothole Detection AI</title>
+    
+    <!-- Google Fonts: Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Leaflet & Routing CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.3/dist/leaflet.css"/>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet-routing-machine@latest/dist/leaflet-routing-machine.css" />
+    
+    <!-- FontAwesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        :root {
+            --primary: #6366F1;
+            --primary-hover: #4F46E5;
+            --secondary: #10B981;
+            --secondary-hover: #059669;
+            --text-main: #F3F4F6;
+            --text-muted: #9CA3AF;
+            --danger: #EF4444;
+            --border: rgba(255, 255, 255, 0.1);
+            --glass-bg: rgba(17, 24, 39, 0.7);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        /* Animated Dark Mesh Background */
+        body {
+            font-family: 'Inter', sans-serif;
+            color: var(--text-main);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+            padding: 2rem;
+            background: linear-gradient(45deg, #0F172A, #1E1B4B, #312E81, #064E3B);
+            background-size: 400% 400%;
+            animation: gradientBG 15s ease infinite;
+            overflow-x: hidden;
+        }
+
+        @keyframes gradientBG {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        /* Glassmorphism Header */
+        header {
+            text-align: center;
+            margin-bottom: 2rem;
+            padding: 1.5rem 3rem;
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border-radius: 20px;
+            border: 1px solid var(--border);
+            box-shadow: 0 8px 32px 0 rgba(0, 0, 0, 0.3);
+            text-shadow: 0 2px 4px rgba(0,0,0,0.5);
+            animation: slideDown 1s ease-out;
+        }
+        
+        @keyframes slideDown {
+            from { transform: translateY(-30px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+
+        header h1 {
+            font-weight: 700;
+            font-size: 3rem;
+            background: linear-gradient(to right, #60A5FA, #A78BFA, #34D399);
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 15px;
+        }
+        
+        header p {
+            color: #D1D5DB;
+            margin-top: 5px;
+            font-size: 1.2rem;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+
+        /* Stats Dashboard Layer */
+        .stats-container {
+            display: flex;
+            gap: 1.5rem;
+            width: 100%;
+            max-width: 1300px;
+            margin-bottom: 2rem;
+            animation: fadeIn 1s ease-out 0.5s both;
+        }
+
+        .stat-card {
+            flex: 1;
+            background: var(--glass-bg);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid var(--border);
+            border-radius: 16px;
+            padding: 20px;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            transition: transform 0.3s ease;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 25px rgba(0,0,0,0.4);
+        }
+
+        .stat-icon {
+            font-size: 2.5rem;
+            padding: 15px;
+            border-radius: 12px;
+            background: rgba(255,255,255,0.05);
+        }
+
+        .stat-info {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .stat-info span { font-size: 0.9rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 1px; }
+        .stat-info h3 { font-size: 2rem; font-weight: 700; color: #fff; margin-top: 5px; }
+
+        .main-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 2rem;
+            width: 100%;
+            max-width: 1300px;
+            animation: fadeIn 1s ease-out 0.8s both;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Glassmorphism Cards */
+        .card {
+            background: var(--glass-bg);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            border-radius: 20px;
+            border: 1px solid var(--border);
+            box-shadow: 0 15px 35px 0 rgba(0, 0, 0, 0.4);
+            padding: 26px;
+            display: flex;
+            flex-direction: column;
+            gap: 1.2rem;
+        }
+
+        .card h2 {
+            font-size: 1.4rem;
+            font-weight: 600;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+            padding-bottom: 12px;
+            margin-bottom: 15px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            color: #E5E7EB;
+        }
+
+        .controls { display: flex; flex-direction: column; gap: 15px; }
+
+        input[type="file"] { display: none; }
+
+        .file-upload-label {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 25px;
+            border: 2px dashed rgba(99, 102, 241, 0.5);
+            border-radius: 16px;
+            background-color: rgba(99, 102, 241, 0.05);
+            color: #818CF8;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .file-upload-label:hover {
+            background-color: rgba(99, 102, 241, 0.15);
+            border-color: #818CF8;
+            transform: scale(1.02);
+        }
+
+        .file-upload-label i { font-size: 2.2rem; margin-bottom: 12px; }
+
+        button {
+            background: linear-gradient(135deg, var(--primary), var(--primary-hover));
+            color: white;
+            border: none;
+            padding: 14px 20px;
+            border-radius: 12px;
+            font-size: 1.05rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            box-shadow: 0 4px 15px rgba(99, 102, 241, 0.4);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(99, 102, 241, 0.6);
+        }
+
+        button:active { transform: scale(0.96); }
+
+        button.camera-btn { background: linear-gradient(135deg, var(--secondary), var(--secondary-hover)); box-shadow: 0 4px 15px rgba(16, 185, 129, 0.4); }
+        button.camera-btn:hover { box-shadow: 0 6px 20px rgba(16, 185, 129, 0.6); }
+        
+        button.danger-btn { background: linear-gradient(135deg, var(--danger), #B91C1C); box-shadow: 0 4px 15px rgba(239, 68, 68, 0.4); }
+        button.danger-btn:hover { box-shadow: 0 6px 20px rgba(239, 68, 68, 0.6); }
+
+        button.expert-btn { background: linear-gradient(135deg, #8B5CF6, #6D28D9); box-shadow: 0 4px 15px rgba(139, 92, 246, 0.4); }
+        button.expert-btn:hover { box-shadow: 0 6px 20px rgba(139, 92, 246, 0.6); }
+
+        /* Video Container */
+        .video-container {
+            width: 100%;
+            height: 280px;
+            background-color: rgba(0,0,0,0.5);
+            border-radius: 16px;
+            border: 1px solid rgba(255,255,255,0.05);
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            box-shadow: inset 0 2px 10px rgba(0,0,0,0.5);
+        }
+
+        video { width: 100%; height: 100%; object-fit: cover; display: none; }
+        
+        .video-placeholder {
+            color: rgba(255,255,255,0.3);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 15px;
+        }
+
+        /* Scan Mode Indication */
+        .scan-pulse {
+            position: absolute;
+            top: 15px; right: 15px;
+            width: 15px; height: 15px;
+            background-color: var(--danger);
+            border-radius: 50%;
+            box-shadow: 0 0 10px var(--danger);
+            animation: pulse 1s infinite alternate;
+            display: none;
+            z-index: 10;
+        }
+
+        @keyframes pulse { from { opacity: 0.5; transform: scale(1); } to { opacity: 1; transform: scale(1.3); } }
+
+        /* Map Styling */
+        #map {
+            width: 100%;
+            height: 100%;
+            min-height: 480px;
+            border-radius: 16px;
+            z-index: 1;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+
+        .health-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 16px;
+            border-radius: 999px;
+            font-weight: 700;
+            font-size: 0.95rem;
+            background-color: rgba(209, 250, 229, 0.1);
+            color: #34D399;
+            border: 1px solid rgba(52, 211, 153, 0.3);
+            text-shadow: 0 1px 2px rgba(0,0,0,0.5);
+            transition: all 0.3s ease;
+        }
+
+        /* Routing Panel Dark Theme Styling */
+        .leaflet-routing-container {
+            background-color: rgba(17, 24, 39, 0.9) !important;
+            color: #F3F4F6 !important;
+            border-radius: 16px !important;
+            border: 1px solid rgba(255,255,255,0.1) !important;
+            padding: 10px;
+            backdrop-filter: blur(8px);
+        }
+        .leaflet-routing-alt, .leaflet-routing-alt h2, .leaflet-routing-alt h3 {
+            background-color: transparent !important;
+            color: #F3F4F6 !important;
+        }
+        .leaflet-routing-alt td {
+            color: #D1D5DB !important;
+        }
+        .leaflet-routing-alt tr:hover {
+            background-color: rgba(255,255,255,0.05) !important;
+        }
+
+        .loader {
+            display: none;
+            border: 3px solid rgba(255,255,255,0.2);
+            border-top: 3px solid #FFF;
+            border-radius: 50%;
+            width: 20px;
+            height: 20px;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
+        @media (max-width: 900px) {
+            .main-grid { grid-template-columns: 1fr; }
+            .stats-container { flex-direction: column; }
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1><i class="fa-solid fa-satellite-dish fa-spin-pulse" style="color: #60A5FA;"></i> Pothole Detection AI</h1>
+        <p>Next-Gen Road Infrastructure Analytics</p>
+    </header>
+
+    <!-- Live System Stats Dashboard -->
+    <div class="stats-container">
+        <div class="stat-card">
+            <i class="fa-solid fa-road stat-icon" style="color: #60A5FA;"></i>
+            <div class="stat-info">
+                <span>Total Potholes Detected</span>
+                <h3 id="statTotal">--</h3>
+            </div>
+        </div>
+        <div class="stat-card">
+            <i class="fa-solid fa-triangle-exclamation stat-icon" style="color: #F87171;"></i>
+            <div class="stat-info">
+                <span>High Severity Hazards</span>
+                <h3 id="statSevere">--</h3>
+            </div>
+        </div>
+        <div class="stat-card">
+            <i class="fa-solid fa-car-burst stat-icon" style="color: #F59E0B;" id="gForceIcon"></i>
+            <div class="stat-info">
+                <span>Impact Sensor (G-Force)</span>
+                <h3 id="statGForce" style="color: #F59E0B;">0.00 G</h3>
+            </div>
+        </div>
+        <div class="stat-card">
+            <i class="fa-solid fa-satellite stat-icon" style="color: #34D399;"></i>
+            <div class="stat-info">
+                <span>Network Status</span>
+                <h3 style="color: #34D399; font-size: 1.5rem; margin-top: 8px;">ONLINE</h3>
+            </div>
+        </div>
+    </div>
+
+    <div class="main-grid">
+        <!-- AI Vision Controls -->
+        <div class="card">
+            <h2><i class="fa-solid fa-eye"></i> Vision Matrix</h2>
+
+            <div class="controls">
+                
+                <label for="imageInput" class="file-upload-label" id="fileLabel">
+                    <i class="fa-solid fa-cloud-arrow-up"></i>
+                    <span>Drop Scan Data or Click Here</span>
+                </label>
+                <input type="file" id="imageInput" accept="image/*">
+
+                <button onclick="uploadImage()" id="detectBtn">
+                    <i class="fa-solid fa-microchip"></i> Analyze Frame
+                    <div class="loader" id="uploadLoader"></div>
+                </button>
+
+                <hr style="border: 0; border-top: 1px solid var(--border); margin: 5px 0;">
+
+                <div class="video-container">
+                    <div class="scan-pulse" id="scanPulse"></div>
+                    <div class="video-placeholder" id="videoPlaceholder">
+                        <i class="fa-solid fa-video-slash fa-3x"></i>
+                        <span>Optical Sensors Offline</span>
+                    </div>
+                    <video id="camera" autoplay playsinline></video>
+                </div>
+
+                <div style="display: flex; gap: 10px;">
+                    <button onclick="startCamera()" class="camera-btn" style="flex: 1;">
+                        <i class="fa-solid fa-power-off"></i> INIT CAM
+                    </button>
+                    <button onclick="captureImage()" class="danger-btn" style="flex: 1;">
+                        <i class="fa-solid fa-crosshairs"></i> MANUAL DETECT
+                    </button>
+                    <button onclick="toggleAutoPilot()" id="autoPilotBtn" class="expert-btn" style="flex: 1;">
+                        <i class="fa-solid fa-robot"></i> AUTO-PILOT
+                    </button>
+                </div>
+
+                <hr style="border: 0; border-top: 1px solid var(--border); margin: 5px 0;">
+                
+                <h3 style="font-size: 1rem; color: var(--text-muted); text-transform: uppercase;"><i class="fa-solid fa-users"></i> Community Verification</h3>
+                <div style="display: flex; gap: 10px;">
+                    <button onclick="reportPothole(true)" style="flex: 1; background: linear-gradient(135deg, #Ef4444, #991B1B); font-size: 0.9rem;">
+                        <i class="fa-solid fa-circle-exclamation"></i> Report New
+                    </button>
+                    <button onclick="reportPothole(false)" style="flex: 1; background: linear-gradient(135deg, #10B981, #047857); font-size: 0.9rem;">
+                        <i class="fa-solid fa-check-double"></i> Mark Fixed
+                    </button>
+                </div>
+
+                <hr style="border: 0; border-top: 1px solid var(--border); margin: 5px 0;">
+                
+                <h3 style="font-size: 1rem; color: var(--text-muted); text-transform: uppercase;"><i class="fa-solid fa-bolt"></i> Response Actions</h3>
+                <div style="display: flex; gap: 10px;">
+                    <button onclick="alertAuthorities()" style="flex: 1; background: linear-gradient(135deg, #F59E0B, #B45309);">
+                        <i class="fa-solid fa-building-shield"></i> Dispatch Team
+                    </button>
+                    <button onclick="suggestRoute()" style="flex: 1; background: linear-gradient(135deg, #3B82F6, #1D4ED8);">
+                        <i class="fa-solid fa-route"></i> Reroute
+                    </button>
+                    <button onclick="exportReport()" style="flex: 1; background: linear-gradient(135deg, #10B981, #047857);">
+                        <i class="fa-solid fa-file-csv"></i> Save Report
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- GIS Mapping System -->
+        <div class="card">
+            <div style="display: flex; justify-content: space-between; align-items: center;">
+                <h2><i class="fa-solid fa-earth-americas"></i> Global Information System</h2>
+                <div id="roadHealth" class="health-badge"><i class="fa-solid fa-shield-halved"></i> Scanning...</div>
+            </div>
+            
+            <div style="flex-grow: 1; min-height: 480px; position: relative;">
+                <div id="map"></div>
+                
+                <!-- Heatmap Toggle overlay on map -->
+                <button onclick="toggleHeatmap()" id="heatmapBtn" style="position: absolute; bottom: 20px; right: 20px; z-index: 1000; padding: 10px 15px; border-radius: 8px; font-size: 0.9rem; background: rgba(17, 24, 39, 0.8); border: 1px solid rgba(255,255,255,0.2); backdrop-filter: blur(4px);">
+                    <i class="fa-solid fa-fire"></i> Toggle Heatmap
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="https://unpkg.com/leaflet@1.9.3/dist/leaflet.js"></script>
+    <script src="https://unpkg.com/leaflet-routing-machine@latest/dist/leaflet-routing-machine.js"></script>
+    <!-- Leaflet Heat for Heatmap Generation -->
+    <script src="https://unpkg.com/leaflet.heat/dist/leaflet-heat.js"></script>
+    
+    <script src="script.js"></script>
+
+</body>
+</html>
